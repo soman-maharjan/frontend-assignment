@@ -1,4 +1,7 @@
-const CURRENCY_PATTERN = /^\d*(\.\d{0,2})?$/;
+const MAX_INTEGER_DIGITS = 10;
+const CURRENCY_PATTERN = new RegExp(
+  `^\\d{0,${MAX_INTEGER_DIGITS}}(\\.\\d{0,2})?$`,
+);
 
 const formatWholeWithCommas = (whole: string): string =>
   whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -28,14 +31,15 @@ export const parseCurrencyToCents = (
 export const sanitizeCurrencyInput = (rawValue: string): string => {
   const filtered = rawValue.replace(/[^\d.]/g, "");
   const [integerPart = "", ...decimalParts] = filtered.split(".");
+  const cappedIntegerPart = integerPart.slice(0, MAX_INTEGER_DIGITS);
 
   if (decimalParts.length === 0) {
-    return integerPart;
+    return cappedIntegerPart;
   }
 
   const mergedDecimals = decimalParts.join("").slice(0, 2);
 
-  return `${integerPart}.${mergedDecimals}`;
+  return `${cappedIntegerPart}.${mergedDecimals}`;
 };
 
 export const isValidCurrencyInput = (
