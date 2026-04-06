@@ -2,7 +2,7 @@
 
 ## Scope Completed
 
-**Task 1: Strategic Split (Form State Orchestration)**.
+**Task 1: Strategic Split (Form State Orchestration)** and **Task 2: Insightful Transitions (Data Visualization & Animation)**.
 
 Implemented:
 
@@ -13,6 +13,16 @@ Implemented:
 - Quick Split utility (equal allocation across rows)
 - Re-allocate utility (rebalance existing rows)
 - Draft persistence and recovery via local storage
+
+Implemented (Task 2):
+
+- Dedicated insights route at `/insights` opened from dashboard `View Insights`
+- Annual-to-monthly pivot chart with Framer Motion morph transition
+- Contextual tooltip insights with YoY and MoM growth
+- Multi-series monthly overlay (top categories) on top of total spend bars
+- Gap-aware monthly continuity (all 12 months rendered, including zero-spend periods)
+- Memoized and chunked analytics aggregation by year, month, and category
+- High-volume mock analytics endpoint (`fetchInsightExpenses`) with multi-year, multi-category history (1000+ points)
 
 ## Technical Choices
 
@@ -59,12 +69,34 @@ I chose this behavior to keep user intent explicit and avoid hidden amount shift
 Draft state is auto-saved to `localStorage` (debounced), and recovered on mount if schema-valid.
 This protects against accidental dialog close or refresh.
 
+### 6) Insight aggregation pipeline
+
+Task 2 uses a typed analytics layer in `src/app/insights/lib/expense-insights.ts`:
+
+- single-pass grouping into `year -> month -> category`
+- YoY and MoM growth calculations
+- top-category extraction for contextual tooltips
+- 12-month continuity per year (fills empty months with zeroes)
+
+For large datasets, `useExpenseInsights` chunk-processes data (`setTimeout(0)` yields between chunks) and caches results via a content hash to avoid redundant recomputation.
+
+### 7) Transition strategy (morph, not swap)
+
+Implemented a custom SVG chart animated with Framer Motion in `insightful-transitions-panel.tsx`:
+
+- annual view renders aggregated year bars
+- monthly view animates in from the selected annual bar geometry (origin x/y/width/height)
+- monthly bars then settle into final positions while category lines animate by path length
+
+This gives a visible visual continuity between abstraction levels instead of replacing one chart with another.
+
 ## Performance Considerations
 
 - Split rows use `useController` for controlled per-field updates.
 - `SplitRow` is memoized to reduce unnecessary re-renders.
 - Balance calculations are memoized and operate on compact `bigint` arithmetic.
 - Bulk row add (`+10 Rows`) is supported for larger form scenarios.
+- Insights pipeline avoids monolithic recompute for large arrays by chunked processing.
 
 ## Trade-offs
 
@@ -72,6 +104,8 @@ This protects against accidental dialog close or refresh.
 2. Submit gating is enforced by validation and submission guard rather than a strict always-disabled submit button.
 3. Mock API `createExpense` accepts `any`; payload mapping is typed client-side, but API typing could be stricter.
 4. Draft key is global; multi-user/session namespacing is not yet added.
+5. Insights chart is a custom SVG implementation for transition control; using Recharts primitives would be faster to build but less precise for bar morph choreography.
+6. Growth signals are period-over-period and category-share focused; no anomaly detection model is included.
 
 ## What I Would Do With More Time
 
@@ -80,3 +114,4 @@ This protects against accidental dialog close or refresh.
    - Integration tests for form validation and draft recovery
    - E2E tests for full split creation flow
 2. Add row virtualization for extreme row counts and stress-test for input latency.
+3. Add worker-based off-main-thread aggregation for very large datasets (50k+ points).
