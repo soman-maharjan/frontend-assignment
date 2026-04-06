@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast, Toaster } from "sonner";
 import { BarChart3, Check, X, Zap } from "lucide-react";
@@ -62,9 +63,13 @@ export default function ExpensesDashboard() {
         </div>
 
         <div className="flex gap-3">
-          <button className="btn btn-outline flex items-center gap-2">
-            <BarChart3 className="w-4 h-4" /> View Insights
-          </button>
+          <Link
+            href="/insights"
+            className="btn btn-outline flex items-center gap-2"
+          >
+            <BarChart3 className="w-4 h-4" />
+            View Insights
+          </Link>
 
           <StrategicSplitDialog
             open={isCreateDialogOpen}
