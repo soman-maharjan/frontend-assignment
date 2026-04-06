@@ -1,41 +1,32 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  fetchExpenses,
-  updateExpenseStatus,
-  Expense,
-} from "@/services/api.mock";
-import {
-  Check,
-  X,
-  ShieldAlert,
-  Zap,
-  BarChart3,
-  ReceiptText,
-} from "lucide-react";
 import { toast, Toaster } from "sonner";
+import { BarChart3, Check, X, Zap } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { StrategicSplitDialog } from "@/app/strategic-split";
+import { fetchExpenses, updateExpenseStatus } from "@/services/api.mock";
 
 export default function ExpensesDashboard() {
   const queryClient = useQueryClient();
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Data Fetching
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
   const { data: expenses = [], isLoading } = useQuery({
     queryKey: ["expenses"],
     queryFn: fetchExpenses,
   });
 
-  // Task 3 Starting Point: Standard sequential update
   const approveMutation = useMutation({
     mutationFn: (id: string) => updateExpenseStatus(id, "approved"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       toast.success("Expense approved");
     },
-    onError: (err) => {
-      toast.error(err.message);
+    onError: (error: Error) => {
+      toast.error(error.message);
     },
   });
 
@@ -43,7 +34,17 @@ export default function ExpensesDashboard() {
     const next = new Set(selectedIds);
     if (next.has(id)) next.delete(id);
     else next.add(id);
+
     setSelectedIds(next);
+  };
+
+  const toggleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(expenses.map((expense) => expense.id)));
+      return;
+    }
+
+    setSelectedIds(new Set());
   };
 
   return (
@@ -56,7 +57,7 @@ export default function ExpensesDashboard() {
             Expense Operations
           </h1>
           <p className="text-slate-500 text-lg">
-            Manage your company's spending and approvals at scale.
+            Manage your company&#39;s spending and approvals at scale.
           </p>
         </div>
 
@@ -64,17 +65,15 @@ export default function ExpensesDashboard() {
           <button className="btn btn-outline flex items-center gap-2">
             <BarChart3 className="w-4 h-4" /> View Insights
           </button>
-          <button className="btn btn-primary flex items-center gap-2 shadow-indigo-100">
-            <ReceiptText className="w-4 h-4" /> New Expense
-          </button>
+
+          <StrategicSplitDialog
+            open={isCreateDialogOpen}
+            onOpenChange={setIsCreateDialogOpen}
+          />
         </div>
       </header>
 
-      {/* Task 1: Create Expense Sheet (Mock placeholder) */}
-      {/* Task 2: Spend Analysis Chart (Mock placeholder) */}
-
       <div className="grid grid-cols-12 gap-6">
-        {/* Analytics Summary */}
         <div className="col-span-12 lg:col-span-4 card bg-indigo-600 border-none text-foreground">
           <h3 className="font-medium opacity-80 mb-1">Total Pending</h3>
           <p className="text-4xl font-bold">$12,450.00</p>
@@ -90,7 +89,6 @@ export default function ExpensesDashboard() {
           <p className="text-4xl font-bold text-slate-900">124</p>
         </div>
 
-        {/* Expense List Section */}
         <div className="col-span-12 space-y-4">
           <div className="flex justify-between items-center py-2 px-1">
             <h2 className="text-xl font-semibold flex items-center gap-2">
@@ -106,7 +104,7 @@ export default function ExpensesDashboard() {
               <div className="flex gap-2 animate-in slide-in-from-right-4 fade-in">
                 <button
                   onClick={() => {
-                    /* Task 3 implementation: Bulk Approve */
+                    // Task 3 implementation: Bulk Approve
                   }}
                   className="btn bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-none flex items-center gap-1.5"
                 >
@@ -127,11 +125,9 @@ export default function ExpensesDashboard() {
                     <input
                       type="checkbox"
                       className="rounded border-slate-300 transform scale-110"
-                      onChange={(e) => {
-                        if (e.target.checked)
-                          setSelectedIds(new Set(expenses.map((e) => e.id)));
-                        else setSelectedIds(new Set());
-                      }}
+                      onChange={(event) =>
+                        toggleSelectAll(event.target.checked)
+                      }
                     />
                   </th>
                   <th className="px-6 py-4 font-semibold text-slate-600 text-sm">
@@ -163,7 +159,9 @@ export default function ExpensesDashboard() {
                   expenses.map((expense) => (
                     <tr
                       key={expense.id}
-                      className={`hover:bg-slate-50/50 transition-colors ${selectedIds.has(expense.id) ? "bg-indigo-50/30" : ""}`}
+                      className={`hover:bg-slate-50/50 transition-colors ${
+                        selectedIds.has(expense.id) ? "bg-indigo-50/30" : ""
+                      }`}
                     >
                       <td className="px-6 py-4">
                         <input
